@@ -1,0 +1,1199 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#182426" />
+    <meta
+      name="description"
+      content="A tiny command-line portfolio for Teekayu, built from pixels and blocks."
+    />
+    <title>Teekayu | Block by block</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Space+Grotesk:wght@400;500;600&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        color-scheme: dark;
+        --ink: #edf2e8;
+        --muted: #9daaa3;
+        --green: #b6dc75;
+        --panel: rgba(8, 13, 14, 0.96);
+        --mono: "DM Mono", "SFMono-Regular", Consolas, monospace;
+        --sans: "Space Grotesk", "Avenir Next", sans-serif;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      html,
+      body {
+        min-height: 100%;
+      }
+
+      body {
+        margin: 0;
+        min-height: 100svh;
+        overflow-x: hidden;
+        background: #182426;
+        color: var(--ink);
+        font-family: var(--sans);
+      }
+
+      #world {
+        position: fixed;
+        inset: 0;
+        z-index: -2;
+        width: 100%;
+        height: 100%;
+        image-rendering: pixelated;
+      }
+
+      .shade {
+        position: fixed;
+        inset: 0;
+        z-index: -1;
+        pointer-events: none;
+        background: linear-gradient(
+          180deg,
+          rgba(10, 17, 18, 0.18),
+          rgba(10, 17, 18, 0.34) 58%,
+          rgba(10, 17, 18, 0.55)
+        );
+      }
+
+      .site-header {
+        width: min(100% - 48px, 1040px);
+        height: 82px;
+        margin: 0 auto;
+        display: flex;
+        align-items: center;
+        justify-content: flex-end;
+        gap: 30px;
+      }
+
+      .site-header a {
+        color: var(--ink);
+        font: 11px var(--mono);
+        text-decoration: none;
+        text-transform: uppercase;
+        letter-spacing: 0.08em;
+        opacity: 0.8;
+        transition:
+          color 0.18s ease,
+          opacity 0.18s ease;
+      }
+
+      .site-header a:hover,
+      .site-header a:focus-visible {
+        color: var(--green);
+        opacity: 1;
+      }
+
+      main {
+        min-height: calc(100svh - 82px);
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        padding: clamp(42px, 10vh, 105px) 24px 70px;
+      }
+
+      h1 {
+        margin: 0 0 27px;
+        font: 500 clamp(29px, 5vw, 39px)/1.2 var(--mono);
+        text-align: center;
+        text-shadow: 0 3px 20px rgba(0, 0, 0, 0.35);
+      }
+
+      .terminal {
+        width: min(100%, 560px);
+        height: 298px;
+        overflow: hidden;
+        border: 1px solid rgba(199, 211, 217, 0.2);
+        border-radius: 8px;
+        background: rgba(15, 20, 24, 0.97);
+        box-shadow:
+          0 22px 70px rgba(0, 0, 0, 0.42),
+          0 0 0 1px rgba(0, 0, 0, 0.24);
+        animation: arrive 0.65s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+      }
+      .terminal-bar {
+        height: 40px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding-left: 8px;
+        background: #20262c;
+        border-bottom: 1px solid rgba(0, 0, 0, 0.4);
+      }
+
+      .terminal-tab {
+        position: relative;
+        align-self: stretch;
+        display: flex;
+        align-items: center;
+        gap: 9px;
+        min-width: 0;
+        flex: 1 1 190px;
+        padding: 0 13px;
+        color: #e3e8eb;
+        background: #11171c;
+        font: 10px var(--mono);
+      }
+
+      .terminal-tab::after {
+        position: absolute;
+        right: 0;
+        bottom: 0;
+        left: 0;
+        height: 2px;
+        background: #72c7c0;
+        content: "";
+      }
+
+      .terminal-tab-icon {
+        color: #a9ddd7;
+        font-size: 11px;
+      }
+
+      .tab-close {
+        margin-left: auto;
+        color: #aeb8bf;
+        font: 14px/1 var(--sans);
+      }
+
+      .terminal-actions,
+      .window-controls {
+        display: flex;
+        align-items: center;
+      }
+
+      .terminal-actions {
+        height: 100%;
+        flex: 0 0 auto;
+      }
+
+      .toolbar-button,
+      .window-control {
+        display: grid;
+        place-items: center;
+        height: 100%;
+        color: #d7dfe3;
+        font: 13px var(--sans);
+      }
+
+      .toolbar-button {
+        width: 34px;
+      }
+      .toolbar-button.add-tab {
+        font-size: 19px;
+      }
+      .toolbar-button.menu {
+        width: 30px;
+        border-right: 1px solid rgba(255, 255, 255, 0.1);
+        font-size: 11px;
+      }
+
+      .window-controls {
+        height: 100%;
+        margin-left: 5px;
+      }
+
+      .window-control {
+        width: 39px;
+        font-size: 14px;
+      }
+      .window-control.maximize {
+        font-size: 12px;
+      }
+      .window-control.close {
+        font-size: 17px;
+      }
+
+      .window-control.close:hover {
+        background: #c42b1c;
+        color: #fff;
+      }
+
+      .toolbar-button,
+      .window-control {
+        user-select: none;
+      }
+
+      .window-title {
+        margin: 0;
+      }
+
+      .terminal-body {
+        height: calc(100% - 40px);
+        overflow-y: auto;
+        padding: 16px 17px 18px;
+        scrollbar-color: #43524b transparent;
+        scrollbar-width: thin;
+        cursor: text;
+        font: 12px/1.8 var(--mono);
+      }
+
+      .output {
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+      }
+      .output-line {
+        min-height: 1.8em;
+        color: var(--green);
+      }
+      .output-line.dim {
+        color: var(--green);
+        opacity: 0.72;
+      }
+      .output-line.command {
+        color: var(--ink);
+      }
+      .output-line a {
+        color: var(--ink);
+        text-underline-offset: 3px;
+      }
+
+      .prompt-form {
+        display: flex;
+        align-items: baseline;
+        min-height: 22px;
+        gap: 8px;
+      }
+
+      .prompt {
+        color: var(--green);
+        user-select: none;
+      }
+
+      .command-input {
+        min-width: 0;
+        flex: 1;
+        padding: 0;
+        border: 0;
+        outline: 0;
+        color: var(--ink);
+        background: transparent;
+        caret-color: var(--green);
+        font: inherit;
+      }
+
+      .command-input::placeholder {
+        color: #728078;
+        opacity: 1;
+      }
+      .command-input:focus-visible {
+        outline: none;
+      }
+
+      .hint {
+        margin: 17px 0 0;
+        color: rgba(231, 240, 228, 0.72);
+        font: 10px var(--mono);
+        text-align: center;
+        letter-spacing: 0.04em;
+      }
+
+      .hint kbd {
+        padding: 2px 5px;
+        border: 1px solid rgba(220, 236, 221, 0.24);
+        border-radius: 3px;
+        color: var(--ink);
+        font: inherit;
+      }
+
+      @keyframes arrive {
+        from {
+          opacity: 0;
+          transform: translateY(12px);
+        }
+        to {
+          opacity: 1;
+          transform: translateY(0);
+        }
+      }
+
+      @media (max-width: 560px) {
+        .site-header {
+          width: calc(100% - 36px);
+          height: 68px;
+          gap: 22px;
+        }
+        main {
+          min-height: calc(100svh - 68px);
+          padding: 9vh 18px 48px;
+        }
+        h1 {
+          margin-bottom: 22px;
+        }
+        .terminal {
+          height: 310px;
+        }
+        .toolbar-button {
+          width: 28px;
+        }
+        .toolbar-button.menu {
+          width: 24px;
+        }
+        .window-control {
+          width: 30px;
+        }
+        .terminal-tab {
+          flex-basis: 130px;
+        }
+        .terminal-body {
+          padding: 14px;
+          font-size: 11px;
+        }
+        .hint {
+          line-height: 1.8;
+        }
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        *,
+        *::before,
+        *::after {
+          animation-duration: 0.01ms !important;
+          transition-duration: 0.01ms !important;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <canvas id="world" aria-hidden="true"></canvas>
+    <div class="shade" aria-hidden="true"></div>
+
+    <header class="site-header">
+      <a href="#home" id="home-link">Home</a>
+      <a href="#about" id="about-link">About me</a>
+    </header>
+
+    <main id="home">
+      <h1>Hi, I'm Teekayu</h1>
+      <section class="terminal" aria-label="Interactive portfolio terminal">
+        <div class="terminal-bar" aria-hidden="true">
+          <div class="terminal-tab">
+            <span class="terminal-tab-icon">&gt;_</span>
+            <span class="window-title">Windows Terminal</span>
+            <span class="tab-close">×</span>
+          </div>
+          <div class="terminal-actions">
+            <span class="toolbar-button add-tab">+</span>
+            <span class="toolbar-button menu">⌄</span>
+            <div class="window-controls">
+              <span class="window-control">−</span>
+              <span class="window-control maximize">□</span>
+              <span class="window-control close">×</span>
+            </div>
+          </div>
+        </div>
+        <div class="terminal-body" id="terminal-body">
+          <div
+            class="output"
+            id="output"
+            role="log"
+            aria-live="polite"
+            aria-relevant="additions text"
+          ></div>
+          <form class="prompt-form" id="prompt-form" autocomplete="off">
+            <span class="prompt" aria-hidden="true">&gt;</span>
+            <input
+              class="command-input"
+              id="command-input"
+              aria-label="Enter a terminal command"
+              placeholder="Type 'help' to get started"
+              spellcheck="false"
+              autofocus
+            />
+          </form>
+        </div>
+      </section>
+      <p class="hint">
+        A small world, one command away <span aria-hidden="true">·</span> press
+        <kbd>Enter</kbd>
+      </p>
+    </main>
+
+    <script>
+      const profile = {
+        github: "",
+        email: "copter.ko@gmail.com",
+        instagram: "teekayu.jpeg",
+      };
+
+      const canvas = document.querySelector("#world");
+      const context = canvas.getContext("2d");
+      const background = document.createElement("canvas");
+      const backgroundContext = background.getContext("2d");
+      const reduceMotion = window.matchMedia(
+        "(prefers-reduced-motion: reduce)",
+      );
+      const output = document.querySelector("#output");
+      const terminalBody = document.querySelector("#terminal-body");
+      const input = document.querySelector("#command-input");
+      const form = document.querySelector("#prompt-form");
+      const commandHistory = [];
+      let historyIndex = 0;
+      let roomScale = 1;
+      let roomOffsetX = 0;
+      let roomOffsetY = 0;
+      let roomWidth = 400;
+      let roomHeight = 275;
+      let roomRightShift = 0;
+      let roomBottomShift = 0;
+
+      function drawDetailPixel(room, x, y, color) {
+        room.fillStyle = color;
+        room.fillRect(x, y, 0.5, 0.5);
+      }
+
+      function drawPixelTexture(room, x, y, width, height, colors, step = 3) {
+        const columns = Math.ceil(width / step);
+        const rows = Math.ceil(height / step);
+        for (let row = 0; row < rows; row += 1) {
+          for (let column = 0; column < columns; column += 1) {
+            const pattern = (column * 7 + row * 11 + column * row * 3) % 29;
+            if (pattern < 4) {
+              room.fillStyle = colors[pattern % colors.length];
+              room.fillRect(
+                x + column * step,
+                y + row * step,
+                pattern === 0 ? 2 : 1,
+                1,
+              );
+            }
+          }
+        }
+      }
+
+      function drawPlant(room, x, y, size = 1) {
+        room.fillStyle = "#41684f";
+        room.fillRect(x + 7 * size, y - 22 * size, 2 * size, 18 * size);
+        room.fillRect(x + 1 * size, y - 17 * size, 8 * size, 2 * size);
+        room.fillRect(x + 8 * size, y - 20 * size, 8 * size, 2 * size);
+        room.fillStyle = "#629064";
+        room.fillRect(x, y - 22 * size, 8 * size, 6 * size);
+        room.fillRect(x + 10 * size, y - 26 * size, 8 * size, 6 * size);
+        room.fillRect(x - 3 * size, y - 16 * size, 8 * size, 6 * size);
+        room.fillRect(x + 9 * size, y - 15 * size, 9 * size, 6 * size);
+        room.fillStyle = "#8d5b75";
+        room.fillRect(x + 3 * size, y - 5 * size, 13 * size, 5 * size);
+        room.fillStyle = "#c17b81";
+        room.fillRect(x + 2 * size, y - 6 * size, 15 * size, 2 * size);
+      }
+
+      function drawWorld() {
+        const scale = 1;
+        const width = Math.ceil(window.innerWidth / scale);
+        const height = Math.ceil(window.innerHeight / scale);
+        canvas.width = width;
+        canvas.height = height;
+        background.width = width;
+        background.height = height;
+        context.imageSmoothingEnabled = false;
+        backgroundContext.imageSmoothingEnabled = false;
+        roomScale = Math.min(width / 400, height / 275);
+        roomWidth = width / roomScale;
+        roomHeight = height / roomScale;
+        roomRightShift = roomWidth - 400;
+        roomBottomShift = roomHeight - 275;
+        roomOffsetX = 0;
+        roomOffsetY = 0;
+        backgroundContext.setTransform(
+          roomScale,
+          0,
+          0,
+          roomScale,
+          roomOffsetX,
+          roomOffsetY,
+        );
+
+        const room = backgroundContext;
+        room.fillStyle = "#17172f";
+        room.fillRect(0, 0, roomWidth, roomHeight);
+        room.fillStyle = "#222044";
+        room.fillRect(0, 0, roomWidth, roomHeight - 70);
+        for (let x = 0; x < roomWidth; x += 32) {
+          room.fillStyle =
+            x % 64 === 0 ? "rgba(104, 91, 157, .08)" : "rgba(8, 10, 31, .08)";
+          room.fillRect(x, 0, 2, roomHeight - 70);
+        }
+        drawPixelTexture(
+          room,
+          7,
+          8,
+          roomWidth - 14,
+          roomHeight - 88,
+          ["rgba(146, 117, 184, .2)", "rgba(8, 10, 31, .24)"],
+          3,
+        );
+        room.fillStyle = "#111329";
+        room.fillRect(0, 0, roomWidth, 5);
+        room.fillRect(0, roomHeight - 75, roomWidth, 3);
+        room.fillRect(0, 0, 5, roomHeight - 70);
+        room.fillStyle = "rgba(111, 91, 151, .16)";
+        room.fillRect(7, 8, roomWidth - 14, 2);
+        room.fillRect(8, 8, 2, roomHeight - 83);
+
+        room.fillStyle = "#302947";
+        const floorTop = roomHeight - 73;
+        room.fillRect(0, floorTop, roomWidth, 5);
+        room.fillStyle = "#211c38";
+        room.fillRect(0, floorTop + 5, roomWidth, 68);
+        for (let y = floorTop + 16; y < roomHeight; y += 18) {
+          room.fillStyle = "rgba(125, 99, 144, .12)";
+          room.fillRect(0, y, roomWidth, 1);
+        }
+        for (let x = 18; x < roomWidth; x += 48) {
+          room.fillStyle = "rgba(125, 99, 144, .1)";
+          room.fillRect(x, floorTop + 5, 1, 68);
+        }
+        drawPixelTexture(
+          room,
+          0,
+          floorTop + 5,
+          roomWidth,
+          68,
+          ["rgba(162, 112, 132, .2)", "rgba(8, 8, 25, .26)"],
+          4,
+        );
+        room.fillStyle = "rgba(13, 12, 31, .35)";
+        room.fillRect(0, floorTop + 5, roomWidth, 3);
+        room.fillStyle = "#302646";
+        room.fillRect(70, floorTop + 14, 225, 39);
+        room.fillStyle = "#463566";
+        room.fillRect(76, floorTop + 17, 213, 2);
+        room.fillRect(76, floorTop + 49, 213, 2);
+        room.fillStyle = "#25203f";
+        room.fillRect(83, floorTop + 22, 198, 22);
+        drawPixelTexture(
+          room,
+          83,
+          floorTop + 22,
+          198,
+          22,
+          ["rgba(133, 104, 183, .28)", "rgba(14, 14, 39, .3)"],
+          3,
+        );
+
+        // Night window and curtains.
+        room.save();
+        room.translate(roomRightShift, 0);
+        room.fillStyle = "#080d27";
+        room.fillRect(224, 27, 160, 122);
+        room.fillStyle = "#74507e";
+        room.fillRect(220, 23, 168, 7);
+        room.fillRect(220, 145, 168, 7);
+        room.fillRect(220, 23, 7, 129);
+        room.fillRect(381, 23, 7, 129);
+        room.fillStyle = "#132458";
+        room.fillRect(230, 33, 148, 106);
+        room.fillStyle = "#172b66";
+        room.fillRect(230, 33, 148, 52);
+        room.fillStyle = "#233b7d";
+        room.fillRect(230, 82, 148, 3);
+        room.fillRect(301, 33, 4, 106);
+        room.fillStyle = "#14204c";
+        room.fillRect(230, 86, 148, 53);
+        const skyline = [
+          [235, 113, 19, 26],
+          [257, 102, 24, 37],
+          [285, 119, 18, 20],
+          [307, 108, 25, 31],
+          [336, 115, 18, 24],
+          [357, 96, 17, 43],
+        ];
+        skyline.forEach(([x, y, w, h]) => {
+          room.fillStyle = "#101b43";
+          room.fillRect(x, y, w, h);
+          room.fillStyle = "#efaa78";
+          for (let windowY = y + 5; windowY < y + h - 2; windowY += 8) {
+            for (let windowX = x + 4; windowX < x + w - 2; windowX += 8) {
+              if ((windowX + windowY) % 3 !== 0) {
+                room.fillRect(windowX, windowY, 3, 4);
+              }
+            }
+          }
+        });
+        room.fillStyle = "#25356f";
+        room.fillRect(230, 136, 148, 3);
+        room.fillStyle = "#50375f";
+        room.fillRect(212, 25, 14, 125);
+        room.fillRect(380, 25, 15, 125);
+        room.fillStyle = "#775181";
+        room.fillRect(216, 25, 6, 125);
+        room.fillRect(385, 25, 6, 125);
+        room.fillStyle = "#39284e";
+        room.fillRect(214, 27, 4, 116);
+        room.fillRect(389, 27, 4, 116);
+        room.fillStyle = "#9b668c";
+        room.fillRect(214, 23, 177, 4);
+        for (let curtainX = 217; curtainX < 224; curtainX += 3) {
+          room.fillRect(curtainX, 31, 1, 112);
+        }
+        for (let curtainX = 382; curtainX < 390; curtainX += 3) {
+          room.fillRect(curtainX, 31, 1, 112);
+        }
+
+        const stars = [
+          [244, 47],
+          [267, 66],
+          [283, 42],
+          [322, 55],
+          [352, 45],
+          [364, 71],
+          [249, 99],
+          [279, 116],
+          [339, 95],
+          [357, 124],
+        ];
+        stars.forEach(([x, y], index) => {
+          room.fillStyle = index % 3 === 0 ? "#ffdf9a" : "#d8dcff";
+          room.fillRect(x, y, index % 3 === 0 ? 2 : 1, index % 3 === 0 ? 2 : 1);
+        });
+        room.fillStyle = "#d6c7ff";
+        room.fillRect(346, 59, 5, 1);
+        room.fillRect(348, 57, 1, 5);
+        room.restore();
+
+        // Wall shelves, books, and framed art.
+        room.fillStyle = "#503859";
+        room.fillRect(16, 47, 119, 5);
+        room.fillRect(22, 88, 98, 5);
+        room.fillStyle = "#a16a55";
+        room.fillRect(15, 52, 124, 3);
+        room.fillRect(21, 93, 102, 3);
+        const books = [
+          [22, 33, 8, 14, "#d38167"],
+          [32, 29, 7, 18, "#637ba1"],
+          [41, 36, 8, 11, "#d7ad64"],
+          [51, 31, 7, 16, "#9d668f"],
+          [60, 35, 9, 12, "#557c75"],
+          [72, 30, 8, 17, "#d17b56"],
+          [82, 34, 8, 13, "#6e75a9"],
+          [94, 29, 7, 18, "#c3955c"],
+        ];
+        books.forEach(([x, y, w, h, color]) => {
+          room.fillStyle = color;
+          room.fillRect(x, y, w, h);
+          room.fillStyle = "rgba(255, 230, 195, .35)";
+          room.fillRect(x + 2, y + 2, 1, h - 4);
+        });
+        room.fillStyle = "#17162f";
+        room.fillRect(148, 42, 54, 39);
+        room.fillStyle = "#79518b";
+        room.fillRect(145, 39, 60, 4);
+        room.fillRect(145, 43, 4, 39);
+        room.fillRect(201, 43, 4, 39);
+        room.fillRect(145, 79, 60, 4);
+        room.fillStyle = "#32366b";
+        room.fillRect(153, 49, 44, 26);
+        room.fillStyle = "#d68cb7";
+        room.fillRect(162, 62, 18, 2);
+        room.fillRect(169, 55, 2, 15);
+        room.fillStyle = "#fff0c1";
+        room.fillRect(178, 52, 2, 2);
+        room.fillStyle = "#19172e";
+        room.fillRect(153, 99, 37, 46);
+        room.fillStyle = "#79518b";
+        room.fillRect(150, 96, 43, 4);
+        room.fillRect(150, 100, 3, 45);
+        room.fillRect(190, 100, 3, 45);
+        room.fillRect(150, 142, 43, 4);
+        room.fillStyle = "#5c4d93";
+        room.fillRect(159, 108, 25, 18);
+        room.fillStyle = "#d68cb7";
+        room.fillRect(158, 129, 27, 3);
+        room.fillRect(164, 135, 15, 3);
+        drawPlant(room, 106, 52, 0.8);
+        room.save();
+        room.translate(0, roomBottomShift);
+        drawPlant(room, 172, 202, 1.15);
+        room.restore();
+
+        // Chair, desk, computer, and warm pixel lamp.
+        room.save();
+        room.translate(0, roomBottomShift);
+        room.fillStyle = "#302541";
+        room.fillRect(8, 153, 142, 3);
+        room.fillStyle = "#9c5b4b";
+        room.fillRect(8, 150, 146, 6);
+        drawPixelTexture(
+          room,
+          10,
+          151,
+          142,
+          4,
+          ["rgba(255, 190, 133, .4)", "rgba(63, 35, 57, .32)"],
+          3,
+        );
+        room.fillStyle = "#684252";
+        room.fillRect(15, 162, 8, 46);
+        room.fillRect(137, 162, 8, 46);
+        room.fillStyle = "#18182d";
+        room.fillRect(38, 119, 57, 32);
+        room.fillStyle = "#ad6d8b";
+        room.fillRect(35, 116, 62, 4);
+        room.fillRect(35, 120, 4, 32);
+        room.fillRect(93, 120, 4, 32);
+        room.fillRect(35, 149, 62, 4);
+        room.fillStyle = "#18315b";
+        room.fillRect(41, 123, 50, 23);
+        room.fillStyle = "#4168a0";
+        room.fillRect(47, 128, 14, 2);
+        room.fillRect(47, 134, 30, 2);
+        room.fillStyle = "#26304d";
+        room.fillRect(46, 139, 40, 4);
+        room.fillStyle = "#b67e5c";
+        room.fillRect(43, 153, 50, 3);
+        room.fillRect(49, 157, 36, 2);
+        room.fillStyle = "#d7a260";
+        room.fillRect(117, 129, 5, 21);
+        room.fillRect(110, 125, 19, 7);
+        room.fillStyle = "#ffd281";
+        room.fillRect(112, 127, 15, 4);
+        room.fillStyle = "rgba(255, 191, 107, .14)";
+        room.fillRect(101, 133, 34, 14);
+        room.fillRect(108, 147, 24, 4);
+        room.fillStyle = "#b67e5c";
+        room.fillRect(25, 173, 107, 3);
+        room.fillRect(25, 188, 107, 3);
+        room.fillStyle = "#36304f";
+        room.fillRect(36, 176, 38, 11);
+        room.fillRect(83, 176, 38, 11);
+        room.fillStyle = "#8d6383";
+        room.fillRect(50, 180, 9, 2);
+        room.fillRect(97, 180, 9, 2);
+        room.fillStyle = "#18182d";
+        room.fillRect(107, 196, 29, 34);
+        room.fillStyle = "#44305f";
+        room.fillRect(110, 199, 23, 28);
+        room.fillStyle = "#bb62d0";
+        room.fillRect(115, 203, 12, 8);
+        room.fillRect(115, 216, 12, 8);
+        room.fillStyle = "#f2baff";
+        room.fillRect(119, 205, 4, 4);
+        room.fillRect(119, 218, 4, 4);
+
+        room.fillStyle = "#14142d";
+        room.fillRect(19, 190, 34, 41);
+        room.fillStyle = "#30264b";
+        room.fillRect(14, 185, 42, 8);
+        room.fillRect(10, 194, 8, 34);
+        room.fillRect(54, 194, 8, 34);
+        room.fillStyle = "#44305d";
+        room.fillRect(18, 178, 36, 20);
+        room.fillRect(14, 198, 44, 27);
+        room.fillStyle = "#241e3c";
+        room.fillRect(18, 222, 38, 6);
+        room.fillRect(33, 228, 7, 15);
+        room.fillRect(20, 243, 33, 3);
+        room.fillRect(13, 246, 8, 3);
+        room.fillRect(53, 246, 8, 3);
+        room.fillRect(7, 250, 8, 3);
+        room.fillRect(57, 250, 8, 3);
+        room.fillRect(32, 250, 8, 3);
+        room.restore();
+
+        // Bed and quilt.
+        room.save();
+        room.translate(roomRightShift, roomBottomShift);
+        room.fillStyle = "#15172d";
+        room.fillRect(224, 196, 176, 75);
+        room.fillStyle = "#573b62";
+        room.fillRect(220, 190, 180, 10);
+        room.fillRect(225, 198, 9, 61);
+        room.fillRect(390, 198, 8, 61);
+        room.fillStyle = "#d3a9d1";
+        room.fillRect(238, 199, 39, 18);
+        room.fillStyle = "#f0cce2";
+        room.fillRect(242, 202, 29, 11);
+        room.fillStyle = "#44386f";
+        room.fillRect(231, 218, 164, 43);
+        drawPixelTexture(
+          room,
+          232,
+          220,
+          162,
+          39,
+          ["rgba(153, 125, 207, .26)", "rgba(18, 19, 57, .3)"],
+          3,
+        );
+        room.fillStyle = "#62508b";
+        room.fillRect(231, 218, 164, 6);
+        room.fillStyle = "#82689c";
+        room.fillRect(242, 230, 145, 2);
+        room.fillRect(242, 246, 145, 2);
+        room.fillStyle = "#8e72a6";
+        room.fillRect(239, 234, 17, 2);
+        room.fillRect(266, 234, 34, 2);
+        room.fillRect(315, 234, 28, 2);
+        room.fillRect(352, 234, 24, 2);
+        room.fillStyle = "#342d5e";
+        room.fillRect(242, 251, 145, 6);
+        room.fillStyle = "#aa80ad";
+        room.fillRect(260, 224, 3, 37);
+        room.fillRect(334, 224, 3, 37);
+        room.fillStyle = "#18162c";
+        room.fillRect(253, 256, 12, 15);
+        room.fillRect(366, 256, 12, 15);
+        drawSleepingCat(room, 334, 244);
+        room.restore();
+
+        const finePixels = [
+          [48, 129 + roomBottomShift, "#80a1cf"],
+          [52, 129 + roomBottomShift, "#80a1cf"],
+          [57, 129 + roomBottomShift, "#80a1cf"],
+          [48, 135 + roomBottomShift, "#80a1cf"],
+          [52, 135 + roomBottomShift, "#80a1cf"],
+          [57, 135 + roomBottomShift, "#80a1cf"],
+          [48, 154 + roomBottomShift, "#e9c092"],
+          [52, 154 + roomBottomShift, "#e9c092"],
+          [56, 154 + roomBottomShift, "#e9c092"],
+          [60, 154 + roomBottomShift, "#e9c092"],
+          [267 + roomRightShift, 235 + roomBottomShift, "#ad91c1"],
+          [268 + roomRightShift, 235 + roomBottomShift, "#ad91c1"],
+          [316 + roomRightShift, 247 + roomBottomShift, "#a487bd"],
+          [317 + roomRightShift, 247 + roomBottomShift, "#a487bd"],
+          [172, 65, "#f6c1df"],
+          [174, 65, "#f6c1df"],
+          [176, 65, "#f6c1df"],
+          [12, 232 + roomBottomShift, "#79658d"],
+          [14, 232 + roomBottomShift, "#79658d"],
+        ];
+        finePixels.forEach(([x, y, color]) =>
+          drawDetailPixel(backgroundContext, x, y, color),
+        );
+      }
+
+      function drawSleepingCat(room, x, feetY) {
+        room.fillStyle = "rgba(8, 7, 22, .35)";
+        room.fillRect(x + 2, feetY, 43, 3);
+        room.fillStyle = "#777185";
+        room.fillRect(x + 9, feetY - 17, 29, 15);
+        room.fillRect(x + 4, feetY - 14, 37, 10);
+        room.fillRect(x + 1, feetY - 19, 16, 16);
+        room.fillRect(x + 3, feetY - 25, 6, 8);
+        room.fillRect(x + 12, feetY - 25, 6, 8);
+        room.fillStyle = "#c7bfce";
+        room.fillRect(x + 11, feetY - 16, 25, 11);
+        room.fillRect(x + 3, feetY - 18, 12, 11);
+        room.fillRect(x + 4, feetY - 23, 3, 5);
+        room.fillRect(x + 13, feetY - 23, 3, 5);
+        room.fillStyle = "#d79aaa";
+        room.fillRect(x + 5, feetY - 22, 2, 3);
+        room.fillRect(x + 14, feetY - 22, 2, 3);
+        room.fillStyle = "#51485f";
+        room.fillRect(x + 7, feetY - 12, 3, 1);
+        room.fillRect(x + 11, feetY - 12, 3, 1);
+        room.fillRect(x + 19, feetY - 15, 2, 2);
+        room.fillRect(x + 27, feetY - 13, 2, 2);
+        room.fillStyle = "#9c91a9";
+        room.fillRect(x + 20, feetY - 3, 7, 2);
+      }
+
+      function drawCat(x, feetY, time, color, direction, walking, jumpHeight) {
+        const fur = color === "black" ? "#252536" : "#d5662f";
+        const shade = color === "black" ? "#151522" : "#a84825";
+        const highlight = color === "black" ? "#66647c" : "#f18a3d";
+        const bib = color === "black" ? "#aaa8b8" : "#f4d8b8";
+        const eye = color === "black" ? "#f2ca65" : "#50333a";
+        const bounce = walking ? Math.abs(Math.sin(time / 115)) * 2 : 0;
+        const bodyY = feetY - jumpHeight - bounce;
+        const step = walking && Math.floor(time / 110) % 2 === 0;
+        const tailLift = Math.round(Math.sin(time / 180) * 3);
+
+        context.save();
+        context.translate(x, 0);
+        if (direction < 0) {
+          context.translate(38, 0);
+          context.scale(-1, 1);
+        }
+
+        context.fillStyle = "rgba(8, 7, 22, .38)";
+        context.fillRect(2, feetY, 32, 4);
+        context.fillStyle = shade;
+        context.fillRect(1, bodyY - 16 - tailLift, 8, 5);
+        context.fillRect(-3, bodyY - 21 - tailLift, 6, 8);
+        context.fillStyle = fur;
+        context.fillRect(6, bodyY - 16, 20, 12);
+        context.fillRect(19, bodyY - 19, 8, 10);
+        context.fillRect(21, bodyY - 25, 13, 13);
+        context.fillStyle = shade;
+        context.fillRect(8, bodyY - 17, 3, 2);
+        context.fillRect(14, bodyY - 16, 2, 1);
+        context.fillRect(19, bodyY - 18, 2, 2);
+        context.fillStyle = highlight;
+        context.fillRect(12, bodyY - 13, 2, 2);
+        context.fillRect(17, bodyY - 12, 3, 1);
+        context.fillRect(22, bodyY - 29, 5, 6);
+        context.fillRect(30, bodyY - 29, 5, 6);
+        context.fillStyle = color === "black" ? "#8b8293" : "#f3a05a";
+        context.fillRect(23, bodyY - 28, 2, 3);
+        context.fillRect(31, bodyY - 28, 2, 3);
+        context.fillStyle = highlight;
+        context.fillRect(9, bodyY - 14, 13, 7);
+        context.fillRect(24, bodyY - 23, 8, 5);
+        context.fillStyle = bib;
+        context.fillRect(23, bodyY - 15, 10, 5);
+        context.fillRect(28, bodyY - 14, 7, 4);
+        context.fillStyle = eye;
+        context.fillRect(31, bodyY - 20, 2, 3);
+        context.fillStyle = color === "black" ? "#d888a2" : "#8e4a4b";
+        context.fillRect(35, bodyY - 15, 2, 2);
+        context.fillStyle = bib;
+        context.fillRect(33, bodyY - 13, 5, 1);
+        context.fillRect(34, bodyY - 11, 5, 1);
+        context.fillStyle = color === "black" ? "#bbb6c7" : "#f5c27e";
+        context.fillRect(10, bodyY - 4, 5, step ? 2 : 4);
+        context.fillRect(22, bodyY - 4, 5, step ? 4 : 2);
+        context.restore();
+      }
+
+      function getCatPosition(time, phase, route) {
+        const segments = route.map((point, index) => {
+          const next = route[(index + 1) % route.length];
+          const distance = Math.hypot(next.x - point.x, next.y - point.y);
+          return {
+            point,
+            next,
+            travel: Math.max(600, distance * 19),
+            pause: next.pause,
+          };
+        });
+        const cycle = segments.reduce(
+          (total, segment) => total + segment.travel + segment.pause,
+          0,
+        );
+        let elapsed = (time + phase) % cycle;
+
+        for (const segment of segments) {
+          const { point, next, travel, pause } = segment;
+          const deltaX = next.x - point.x;
+          const direction =
+            deltaX === 0
+              ? point.x > roomWidth / 2
+                ? -1
+                : 1
+              : Math.sign(deltaX);
+          if (elapsed < travel) {
+            const progress = elapsed / travel;
+            const jump =
+              Math.abs(next.y - point.y) > 16
+                ? Math.sin(progress * Math.PI) * 13
+                : 0;
+            return {
+              x: point.x + deltaX * progress,
+              y: point.y + (next.y - point.y) * progress,
+              direction,
+              walking: true,
+              jump,
+            };
+          }
+          elapsed -= travel;
+          if (elapsed < pause) {
+            return { x: next.x, y: next.y, direction, walking: false, jump: 0 };
+          }
+          elapsed -= pause;
+        }
+
+        return {
+          x: route[0].x,
+          y: route[0].y,
+          direction: 1,
+          walking: false,
+          jump: 0,
+        };
+      }
+
+      function animateWorld(time) {
+        context.setTransform(1, 0, 0, 1, 0, 0);
+        context.clearRect(0, 0, canvas.width, canvas.height);
+        context.drawImage(background, 0, 0);
+        context.setTransform(
+          roomScale,
+          0,
+          0,
+          roomScale,
+          roomOffsetX,
+          roomOffsetY,
+        );
+
+        const fireflies = [
+          [244 + roomRightShift, 72],
+          [270 + roomRightShift, 107],
+          [346 + roomRightShift, 86],
+          [360 + roomRightShift, 113],
+        ];
+        fireflies.forEach(([x, y], index) => {
+          if (Math.floor(time / 450 + index) % 2 === 0) {
+            context.fillStyle = "#ffe8a6";
+            context.fillRect(x, y, 2, 2);
+          }
+        });
+
+        const floorY = roomHeight - 9;
+        const deskY = floorY - 110;
+        const bedY = roomHeight - 57;
+        const bedLeft = roomRightShift + 220;
+        const route = [
+          { x: 68, y: floorY, pause: 700 },
+          { x: 92, y: floorY, pause: 250 },
+          { x: 101, y: deskY, pause: 450 },
+          { x: 139, y: deskY, pause: 1100 },
+          { x: 166, y: floorY, pause: 400 },
+          { x: bedLeft + 12, y: floorY, pause: 250 },
+          { x: bedLeft + 25, y: bedY, pause: 350 },
+          { x: bedLeft + 50, y: bedY, pause: 1000 },
+          { x: bedLeft + 55, y: floorY, pause: 500 },
+          { x: 88, y: floorY, pause: 800 },
+        ];
+        const orangeCat = getCatPosition(time, 0, route);
+        const blackCat = getCatPosition(time, 5200, route);
+        drawCat(
+          orangeCat.x,
+          orangeCat.y,
+          time,
+          "orange",
+          orangeCat.direction,
+          orangeCat.walking,
+          orangeCat.jump,
+        );
+        drawCat(
+          blackCat.x + 8,
+          blackCat.y,
+          time + 900,
+          "black",
+          blackCat.direction,
+          blackCat.walking,
+          blackCat.jump,
+        );
+
+        if (!reduceMotion.matches) {
+          window.requestAnimationFrame(animateWorld);
+        }
+      }
+
+      function addLine(text = "", kind = "") {
+        const line = document.createElement("div");
+        line.className = `output-line ${kind}`.trim();
+        line.textContent = text;
+        output.append(line);
+        terminalBody.scrollTop = terminalBody.scrollHeight;
+      }
+
+      function addLinkLine(label, href) {
+        const line = document.createElement("div");
+        line.className = "output-line";
+        const link = document.createElement("a");
+        link.href = href;
+        link.textContent = label;
+        link.target = "_blank";
+        link.rel = "noopener noreferrer";
+        line.append(link);
+        output.append(line);
+        terminalBody.scrollTop = terminalBody.scrollHeight;
+      }
+
+      function runCommand(rawCommand) {
+        const command = rawCommand.trim().toLowerCase();
+        if (!command) return;
+        addLine(`> ${rawCommand.trim()}`, "command");
+
+        switch (command) {
+          case "help":
+            addLine("Available commands:");
+            addLine("  about    A little introduction");
+            addLine("  contact  Get in touch");
+            addLine("  clear    Clear the terminal");
+            break;
+          case "about":
+            addLine("Hi, I'm Teekayu Kongtara, but you can call me Ter.");
+            addLine("Born on April 23, 2004.");
+            addLine("I'm a developer, a basketball player, and a music lover.");
+            addLine(
+              "Currently coding, playing ball, and enjoying life with music.",
+            );
+            addLine("That's a little bit about me. Thanks for stopping by!");
+            break;
+          // case "github":
+          //   if (profile.github) addLinkLine(profile.github, profile.github);
+          //   else addLine("GitHub profile not configured yet.", "dim");
+          //   break;
+          case "contact":
+            addLinkLine(
+              `Instagram: ${profile.instagram}`,
+              `https://www.instagram.com/${profile.instagram}/`,
+            );
+            addLine(`Email: ${profile.email}`, `mailto:${profile.email}`);
+            break;
+          case "clear":
+            output.replaceChildren();
+            break;
+          default:
+            addLine(
+              `Command not found: ${rawCommand.trim()}. Type 'help' to see available commands.`,
+              "dim",
+            );
+        }
+      }
+
+      form.addEventListener("submit", (event) => {
+        event.preventDefault();
+        const command = input.value;
+        if (command.trim()) {
+          commandHistory.push(command);
+          historyIndex = commandHistory.length;
+          runCommand(command);
+        }
+        input.value = "";
+        input.focus();
+      });
+
+      input.addEventListener("keydown", (event) => {
+        if (event.key === "ArrowUp") {
+          event.preventDefault();
+          historyIndex = Math.max(0, historyIndex - 1);
+          input.value = commandHistory[historyIndex] || "";
+        }
+        if (event.key === "ArrowDown") {
+          event.preventDefault();
+          historyIndex = Math.min(commandHistory.length, historyIndex + 1);
+          input.value = commandHistory[historyIndex] || "";
+        }
+      });
+
+      document
+        .querySelector("#terminal-body")
+        .addEventListener("click", () => input.focus());
+      document
+        .querySelector("#home-link")
+        .addEventListener("click", (event) => {
+          event.preventDefault();
+          window.scrollTo({ top: 0, behavior: "smooth" });
+          input.focus();
+        });
+      document
+        .querySelector("#about-link")
+        .addEventListener("click", (event) => {
+          event.preventDefault();
+          runCommand("about");
+          input.focus();
+        });
+
+      window.addEventListener("resize", () => {
+        drawWorld();
+        if (reduceMotion.matches) animateWorld(0);
+      });
+      drawWorld();
+      animateWorld(0);
+      addLine("Welcome to Teekayu's world.");
+      addLine("Type 'help' to see available commands.", "dim");
+    </script>
+  </body>
+</html>
